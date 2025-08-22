@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasbeeh - Compteur Vocal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #4a5568;
+            font-weight: 300;
+        }
+
+        .arabic-text {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            color: #2d3748;
+            font-weight: 600;
+            direction: rtl;
+        }
+
+        .counter-display {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #667eea;
+            margin: 30px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            background: #f7fafc;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #718096;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .target-selector, .phrase-selector {
+            margin: 20px 0;
+        }
+
+        .target-selector label, .phrase-selector label {
+            font-size: 1.1rem;
+            color: #4a5568;
+            margin-right: 10px;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .target-selector select, .phrase-selector select {
+            padding: 10px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            background: white;
+            color: #4a5568;
+            width: 100%;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f7fafc;
+            color: #4a5568;
+            border: 2px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #edf2f7;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #fc8181, #f56565);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 101, 101, 0.4);
+        }
+
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .status.listening {
+            background: linear-gradient(45deg, #68d391, #48bb78);
+            color: white;
+        }
+
+        .status.not-listening {
+            background: #f7fafc;
+            color: #4a5568;
+            border: 2px solid #e2e8f0;
+        }
+
+        .status.error {
+            background: linear-gradient(45deg, #fc8181, #f56565);
+            color: white;
+        }
+
+        .progress-container {
+            margin: 20px 0;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .last-recognized {
+            margin: 15px 0;
+            padding: 10px;
+            background: #f0fff4;
+            border: 2px solid #c6f6d5;
+            border-radius: 10px;
+            font-style: italic;
+            color: #2f855a;
+        }
+
+        .manual-counter {
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .manual-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .manual-btn.plus {
+            background: linear-gradient(45deg, #48bb78, #68d391);
+            color: white;
+        }
+
+        .manual-btn.minus {
+            background: linear-gradient(45deg, #fc8181, #f56565);
+            color: white;
+        }
+
+        .manual-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .permission-notice {
+            background: #fff3cd;
+            border: 2px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            color: #856404;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .history-item {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-phrase {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .history-count {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .history-date {
+            font-size: 0.8rem;
+            color: #718096;
+        }
+
+        .settings-group {
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .settings-group h3 {
+            color: #4a5568;
+            margin-bottom: 10px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .checkbox-group input {
+            margin-right: 10px;
+        }
+
+        @keyframes celebration {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .celebrating {
+            animation: celebration 0.6s ease-in-out 3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">تسبيح</h1>
+        
+        <div class="tabs">
+            <button class="tab active" data-tab="counter">Compteur</button>
+            <button class="tab" data-tab="stats">Statistiques</button>
+            <button class="tab" data-tab="history">Historique</button>
+            <button class="tab" data-tab="settings">Paramètres</button>
+        </div>
+
+        <!-- Onglet Compteur -->
+        <div id="counter-tab" class="tab-content active">
+            <div class="arabic-text" id="arabicPhrase">سُبْحَانَ اللَّهِ</div>
+            
+            <div class="phrase-selector">
+                <label for="phraseSelect">Phrase à réciter :</label>
+                <select id="phraseSelect">
+                    <option value="subhan allah">سُبْحَانَ اللَّهِ (Subhân Allah)</option>
+                    <option value="alhamdulillah">الْحَمْدُ لِلَّهِ (Alhamdulillah)</option>
+                    <option value="allahu akbar">اللَّهُ أَكْبَرُ (Allahu Akbar)</option>
+                    <option value="la ilaha illa allah">لَا إِلَٰهَ إِلَّا اللَّهُ (La ilaha illa Allah)</option>
+                    <option value="astaghfirullah">أَسْتَغْفِرُ اللَّهَ (Astaghfirullah)</option>
+                </select>
+            </div>
+
+            <div class="counter-display" id="counter">0</div>
+
+            <div class="target-selector">
+                <label for="target">Objectif :</label>
+                <select id="target">
+                    <option value="33">33</option>
+                    <option value="99">99</option>
+                    <option value="100">100</option>
+                    <option value="1000">1000</option>
+                    <option value="0">Illimité</option>
+                </select>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+            </div>
+
+            <div class="status not-listening" id="status">
+                Cliquez sur "Demander permission" puis "Commencer l'écoute"
+            </div>
+
+            <div id="permissionNotice" class="permission-notice" style="display: none;">
+                ⚠️ Pour utiliser la reconnaissance vocale, vous devez autoriser l'accès au microphone. 
+                Cliquez sur "Demander permission" et acceptez l'autorisation dans votre navigateur.
+            </div>
+
+            <div class="last-recognized" id="lastRecognized" style="display: none;">
+                Dernière reconnaissance: <span id="lastText"></span>
+            </div>
+
+            <div class="control-buttons">
+                <button class="btn btn-secondary" id="permissionBtn">🎤 Demander permission</button>
+                <button class="btn btn-primary" id="startBtn" disabled>▶️ Commencer l'écoute</button>
+                <button class="btn btn-secondary" id="pauseBtn" disabled>⏸️ Pause</button>
+                <button class="btn btn-danger" id="resetBtn">🔄 Reset</button>
+            </div>
+
+            <div class="manual-counter">
+                <button class="manual-btn minus" id="minusBtn">-</button>
+                <span style="margin: 0 10px; font-weight: 600;">Comptage manuel</span>
+                <button class="manual-btn plus" id="plusBtn">+</button>
+            </div>
+        </div>
+
+        <!-- Onglet Statistiques -->
+        <div id="stats-tab" class="tab-content">
+            <h2 style="color: #4a5568; margin-bottom: 20px;">📊 Statistiques</h2>
+            <div class="stats-grid" id="statsGrid">
+                <!-- Les statistiques seront générées dynamiquement -->
+            </div>
+        </div>
+
+        <!-- Onglet Historique -->
+        <div id="history-tab" class="tab-content">
+            <h2 style="color: #4a5568; margin-bottom: 20px;">📅 Historique des sessions</h2>
+            <div class="control-buttons">
+                <button class="btn btn-danger" id="clearHistoryBtn">🗑️ Effacer l'historique</button>
+                <button class="btn btn-secondary" id="exportHistoryBtn">📤 Exporter</button>
+            </div>
+            <div id="historyList">
+                <!-- L'historique sera généré dynamiquement -->
+            </div>
+        </div>
+
+        <!-- Onglet Paramètres -->
+        <div id="settings-tab" class="tab-content">
+            <h2 style="color: #4a5568; margin-bottom: 20px;">⚙️ Paramètres</h2>
+            
+            <div class="settings-group">
+                <h3>Reconnaissance vocale</h3>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoSave" checked>
+                    <label for="autoSave">Sauvegarde automatique des sessions</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="soundFeedback" checked>
+                    <label for="soundFeedback">Son de confirmation (bip)</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="vibrationFeedback" checked>
+                    <label for="vibrationFeedback">Vibration (mobiles)</label>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <h3>Sensibilité de reconnaissance</h3>
+                <select id="sensitivity">
+                    <option value="low">Faible (plus précis)</option>
+                    <option value="medium" selected>Moyenne (recommandé)</option>
+                    <option value="high">Élevée (plus permissif)</option>
+                </select>
+            </div>
+
+            <div class="control-buttons">
+                <button class="btn btn-danger" id="resetAllBtn">🔄 Reset complet</button>
+                <button class="btn btn-secondary" id="exportDataBtn">💾 Exporter données</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class TasbeehApp {
+            constructor() {
+                this.counter = 0;
+                this.target = 33;
+                this.currentPhrase = 'subhan allah';
+                this.isListening = false;
+                this.recognition = null;
+                this.hasPermission = false;
+                this.currentSession = null;
+                
+                this.phrases = {
+                    'subhan allah': 'سُبْحَانَ اللَّهِ',
+                    'alhamdulillah': 'الْحَمْدُ لِلَّهِ',
+                    'allahu akbar': 'اللَّهُ أَكْبَرُ',
+                    'la ilaha illa allah': 'لَا إِلَٰهَ إِلَّا اللَّهُ',
+                    'astaghfirullah': 'أَسْتَغْفِرُ اللَّهَ'
+                };
+
+                this.settings = {
+                    autoSave: true,
+                    soundFeedback: true,
+                    vibrationFeedback: true,
+                    sensitivity: 'medium'
+                };
+
+                this.initializeElements();
+                this.setupEventListeners();
+                this.loadSettings();
+                this.loadData();
+                this.updateDisplay();
+                this.updateStats();
+                this.updateHistory();
+            }
+
+            initializeElements() {
+                // Éléments principaux
+                this.counterEl = document.getElementById('counter');
+                this.statusEl = document.getElementById('status');
+                this.permissionBtn = document.getElementById('permissionBtn');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.targetSelect = document.getElementById('target');
+                this.phraseSelect = document.getElementById('phraseSelect');
+                this.progressBar = document.getElementById('progressBar');
+                this.arabicPhrase = document.getElementById('arabicPhrase');
+                this.lastRecognized = document.getElementById('lastRecognized');
+                this.lastText = document.getElementById('lastText');
+                this.plusBtn = document.getElementById('plusBtn');
+                this.minusBtn = document.getElementById('minusBtn');
+                this.permissionNotice = document.getElementById('permissionNotice');
+
+                // Onglets
+                this.tabs = document.querySelectorAll('.tab');
+                this.tabContents = document.querySelectorAll('.tab-content');
+
+                // Statistiques et historique
+                this.statsGrid = document.getElementById('statsGrid');
+                this.historyList = document.getElementById('historyList');
+                this.clearHistoryBtn = document.getElementById('clearHistoryBtn');
+                this.exportHistoryBtn = document.getElementById('exportHistoryBtn');
+
+                // Paramètres
+                this.autoSaveCheckbox = document.getElementById('autoSave');
+                this.soundFeedbackCheckbox = document.getElementById('soundFeedback');
+                this.vibrationFeedbackCheckbox = document.getElementById('vibrationFeedback');
+                this.sensitivitySelect = document.getElementById('sensitivity');
+                this.resetAllBtn = document.getElementById('resetAllBtn');
+                this.exportDataBtn = document.getElementById('exportDataBtn');
+            }
+
+            setupEventListeners() {
+                // Contrôles principaux
+                this.permissionBtn.addEventListener('click', () => this.requestPermission());
+                this.startBtn.addEventListener('click', () => this.startListening());
+                this.pauseBtn.addEventListener('click', () => this.pauseListening());
+                this.resetBtn.addEventListener('click', () => this.reset());
+                this.targetSelect.addEventListener('change', (e) => this.setTarget(parseInt(e.target.value)));
+                this.phraseSelect.addEventListener('change', (e) => this.setPhrase(e.target.value));
+                this.plusBtn.addEventListener('click', () => this.manualIncrement());
+                this.minusBtn.addEventListener('click', () => this.manualDecrement());
+
+                // Onglets
+                this.tabs.forEach(tab => {
+                    tab.addEventListener('click', () => this.switchTab(tab.dataset.tab));
+                });
+
+                // Historique
+                this.clearHistoryBtn.addEventListener('click', () => this.clearHistory());
+                this.exportHistoryBtn.addEventListener('click', () => this.exportHistory());
+
+                // Paramètres
+                this.autoSaveCheckbox.addEventListener('change', () => this.updateSettings());
+                this.soundFeedbackCheckbox.addEventListener('change', () => this.updateSettings());
+                this.vibrationFeedbackCheckbox.addEventListener('change', () => this.updateSettings());
+                this.sensitivitySelect.addEventListener('change', () => this.updateSettings());
+                this.resetAllBtn.addEventListener('click', () => this.resetAll());
+                this.exportDataBtn.addEventListener('click', () => this.exportAllData());
+            }
+
+            async requestPermission() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    stream.getTracks().forEach(track => track.stop()); // Arrêter le stream de test
+                    
+                    this.hasPermission = true;
+                    this.setupSpeechRecognition();
+                    this.startBtn.disabled = false;
+                    this.permissionNotice.style.display = 'none';
+                    this.updateStatus('✅ Permission accordée - Prêt à commencer', false);
+                    this.permissionBtn.textContent = '✅ Permission accordée';
+                    this.permissionBtn.disabled = true;
+                } catch (error) {
+                    this.hasPermission = false;
+                    this.permissionNotice.style.display = 'block';
+                    this.updateStatus('❌ Permission refusée - Veuillez autoriser le microphone', false);
+                    console.error('Permission refusée:', error);
+                }
+            }
+
+            setupSpeechRecognition() {
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    this.recognition = new SpeechRecognition();
+                    
+                    this.recognition.continuous = true;
+                    this.recognition.interimResults = true;
+                    this.recognition.lang = 'ar-SA';
+
+                    this.recognition.onresult = (event) => {
+                        const lastResult = event.results[event.results.length - 1];
+                        if (lastResult.isFinal) {
+                            const transcript = lastResult[0].transcript.toLowerCase().trim();
+                            this.processRecognition(transcript);
+                        }
+                    };
+
+                    this.recognition.onerror = (event) => {
+                        console.error('Erreur de reconnaissance vocale:', event.error);
+                        if (event.error === 'not-allowed') {
+                            this.updateStatus('❌ Permission microphone refusée', false);
+                            this.permissionNotice.style.display = 'block';
+                        } else {
+                            this.updateStatus(`❌ Erreur: ${event.error}`, false);
+                        }
+                    };
+
+                    this.recognition.onend = () => {
+                        if (this.isListening && this.hasPermission) {
+                            setTimeout(() => {
+                                try {
+                                    this.recognition.start();
+                                } catch (error) {
+                                    console.error('Erreur redémarrage:', error);
+                                    this.pauseListening();
+                                }
+                            }, 100);
+                        }
+                    };
+                }
+            }
+
+            processRecognition(transcript) {
+                this.lastText.textContent = transcript;
+                this.lastRecognized.style.display = 'block';
+
+                if (this.isMatchingPhrase(transcript)) {
+                    this.incrementCounter();
+                    this.showMatchingFeedback();
+                    this.provideFeedback();
+                }
+            }
+
+            isMatchingPhrase(transcript) {
+                const phrase = this.currentPhrase.toLowerCase();
+                const sensitivity = this.settings.sensitivity;
+                
+                let matchFound = false;
+                
+                switch (sensitivity) {
+                    case 'low':
+                        matchFound = transcript === phrase || this.checkExactArabicPhrase(transcript);
+                        break;
+                    case 'high':
+                        matchFound = this.checkAnyKeyword(transcript);
+                        break;
+                    default: // medium
+                        const words = phrase.split(' ');
+                        matchFound = words.some(word => transcript.includes(word)) || 
+                                   transcript.includes(phrase) || 
+                                   this.checkArabicPhrase(transcript);
+                }
+                
+                return matchFound;
+            }
+
+            checkAnyKeyword(transcript) {
+                const keywords = {
+                    'subhan allah': ['سبحان', 'subhan', 'sobhan'],
+                    'alhamdulillah': ['حمد', 'hamd', 'alhamd'],
+                    'allahu akbar': ['أكبر', 'akbar', 'الله'],
+                    'la ilaha illa allah': ['لا إله', 'ilaha', 'illa'],
+                    'astaghfirullah': ['استغفر', 'astaghfir', 'ghafir']
+                };
+                
+                const phraseKeywords = keywords[this.currentPhrase] || [];
+                return phraseKeywords.some(keyword => transcript.includes(keyword));
+            }
+
+            checkArabicPhrase(transcript) {
+                switch(this.currentPhrase) {
+                    case 'subhan allah':
+                        return transcript.includes('سبحان') || transcript.includes('subhan');
+                    case 'alhamdulillah':
+                        return transcript.includes('حمد') || transcript.includes('hamd');
+                    case 'allahu akbar':
+                        return transcript.includes('أكبر') || transcript.includes('akbar');
+                    case 'la ilaha illa allah':
+                        return transcript.includes('لا إله') || transcript.includes('ilaha');
+                    case 'astaghfirullah':
+                        return transcript.includes('استغفر') || transcript.includes('astaghfir');
+                    default:
+                        return false;
+                }
+            }
+
+            checkExactArabicPhrase(transcript) {
+                const exactPhrases = {
+                    'subhan allah': ['سبحان الله', 'subhan allah'],
+                    'alhamdulillah': ['الحمد لله', 'alhamdulillah'],
+                    'allahu akbar': ['الله أكبر', 'allahu akbar'],
+                    'la ilaha illa allah': ['لا إله إلا الله', 'la ilaha illa allah'],
+                    'astaghfirullah': ['أستغفر الله', 'astaghfirullah']
+                };
+                
+                const phrases = exactPhrases[this.currentPhrase] || [];
+                return phrases.some(phrase => transcript.includes(phrase));
+            }
+
+            provideFeedback() {
+                // Son
+                if (this.settings.soundFeedback) {
+                    this.playBeep();
+                }
+                
+                // Vibration (mobiles)
+                if (this.settings.vibrationFeedback && navigator.vibrate) {
+                    navigator.vibrate(100);
+                }
+            }
+
+            playBeep() {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                gainNode.gain.value = 0.3;
+                
+                oscillator.start();
+                setTimeout(() => oscillator.stop(), 150);
+            }
+
+            showMatchingFeedback() {
+                this.counterEl.classList.add('celebrating');
+                setTimeout(() => {
+                    this.counterEl.classList.remove('celebrating');
+                }, 1800);
+            }
+
+            incrementCounter() {
+                this.counter++;
+                this.updateDisplay();
+                
+                if (!this.currentSession) {
+                    this.startNewSession();
+                }
+                
+                if (this.target > 0 && this.counter >= this.target) {
+                    this.celebrateCompletion();
+                }
+                
+                if (this.settings.autoSave) {
+                    this.saveCurrentSession();
+                }
+            }
+
+            startNewSession() {
+                this.currentSession = {
+                    id: Date.now(),
+                    phrase: this.currentPhrase,
+                    target: this.target,
+                    startTime: new Date(),
+                    count: 0
+                };
+            }
+
+            saveCurrentSession() {
+                if (this.currentSession) {
+                    this.currentSession.count = this.counter;
+                    this.currentSession.endTime = new Date();
+                    
+                    const sessions = this.getSessions();
+                    const existingIndex = sessions.findIndex(s => s.id === this.currentSession.id);
+                    
+                    if (existingIndex >= 0) {
+                        sessions[existingIndex] = this.currentSession;
+                    } else {
+                        sessions.push(this.currentSession);
+                    }
+                    
+                    localStorage.setItem('tasbeeh_sessions', JSON.stringify(sessions));
+                }
+            }
+
+            getSessions() {
+                try {
+                    return JSON.parse(localStorage.getItem('tasbeeh_sessions') || '[]');
+                } catch {
+                    return [];
+                }
+            }
+
+            manualIncrement() {
+                this.incrementCounter();
+            }
+
+            manualDecrement() {
+                if (this.counter > 0) {
+                    this.counter--;
+                    this.updateDisplay();
+                    
+                    if (this.currentSession && this.settings.autoSave) {
+                        this.saveCurrentSession();
+                    }
+                }
+            }
+
+            celebrateCompletion() {
+                this.pauseListening();
+                this.updateStatus(`🎉 Mash'Allah! Objectif de ${this.target} atteint!`, false);
+                
+                if (this.currentSession) {
+                    this.currentSession.completed = true;
+                    this.saveCurrentSession();
+                }
+                
+                // Animation de célébration prolongée
+                this.counterEl.classList.add('celebrating');
+                setTimeout(() => {
+                    this.counterEl.classList.remove('celebrating');
+                }, 3000);
+                
+                // Son spécial de completion
+                if (this.settings.soundFeedback) {
+                    this.playCompletionSound();
+                }
+                
+                // Vibration spéciale
+                if (this.settings.vibrationFeedback && navigator.vibrate) {
+                    navigator.vibrate([200, 100, 200, 100, 200]);
+                }
+            }
+
+            playCompletionSound() {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Jouer une mélodie de célébration
+                const notes = [523, 659, 784, 1047]; // Do, Mi, Sol, Do aigu
+                let delay = 0;
+                
+                notes.forEach((freq, index) => {
+                    setTimeout(() => {
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.frequency.value = freq;
+                        oscillator.type = 'sine';
+                        gainNode.gain.value = 0.3;
+                        
+                        oscillator.start();
+                        setTimeout(() => oscillator.stop(), 200);
+                    }, delay);
+                    delay += 150;
+                });
+            }
+
+            startListening() {
+                if (this.recognition && this.hasPermission) {
+                    this.isListening = true;
+                    try {
+                        this.recognition.start();
+                        this.updateStatus('🎤 En écoute...', true);
+                        this.startBtn.disabled = true;
+                        this.pauseBtn.disabled = false;
+                    } catch (error) {
+                        console.error('Erreur démarrage reconnaissance:', error);
+                        this.updateStatus('❌ Erreur démarrage reconnaissance', false);
+                    }
+                } else if (!this.hasPermission) {
+                    this.updateStatus('❌ Permission microphone requise', false);
+                    this.permissionNotice.style.display = 'block';
+                }
+            }
+
+            pauseListening() {
+                this.isListening = false;
+                if (this.recognition) {
+                    this.recognition.stop();
+                }
+                this.updateStatus('⏸️ En pause', false);
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+            }
+
+            reset() {
+                this.counter = 0;
+                this.pauseListening();
+                this.updateDisplay();
+                this.lastRecognized.style.display = 'none';
+                this.updateStatus('🔄 Compteur remis à zéro', false);
+                this.currentSession = null;
+            }
+
+            setTarget(target) {
+                this.target = target;
+                this.updateDisplay();
+                this.saveSettings();
+            }
+
+            setPhrase(phrase) {
+                this.currentPhrase = phrase;
+                this.arabicPhrase.textContent = this.phrases[phrase];
+                this.lastRecognized.style.display = 'none';
+                this.saveSettings();
+            }
+
+            updateStatus(message, listening) {
+                this.statusEl.textContent = message;
+                if (listening) {
+                    this.statusEl.className = 'status listening';
+                } else if (message.includes('❌') || message.includes('Erreur')) {
+                    this.statusEl.className = 'status error';
+                } else {
+                    this.statusEl.className = 'status not-listening';
+                }
+            }
+
+            updateDisplay() {
+                this.counterEl.textContent = this.counter;
+                
+                if (this.target > 0) {
+                    const progress = (this.counter / this.target) * 100;
+                    this.progressBar.style.width = Math.min(progress, 100) + '%';
+                } else {
+                    this.progressBar.style.width = '0%';
+                }
+            }
+
+            // Gestion des onglets
+            switchTab(tabName) {
+                // Désactiver tous les onglets et contenus
+                this.tabs.forEach(tab => tab.classList.remove('active'));
+                this.tabContents.forEach(content => content.classList.remove('active'));
+                
+                // Activer l'onglet sélectionné
+                document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+                document.getElementById(`${tabName}-tab`).classList.add('active');
+                
+                // Mettre à jour le contenu si nécessaire
+                if (tabName === 'stats') {
+                    this.updateStats();
+                } else if (tabName === 'history') {
+                    this.updateHistory();
+                }
+            }
+
+            // Statistiques
+            updateStats() {
+                const sessions = this.getSessions();
+                const stats = this.calculateStats(sessions);
+                
+                this.statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.totalSessions}</div>
+                        <div class="stat-label">Sessions totales</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.totalCount}</div>
+                        <div class="stat-label">Total récité</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.completedSessions}</div>
+                        <div class="stat-label">Sessions complétées</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.averagePerSession}</div>
+                        <div class="stat-label">Moyenne/session</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.todayCount}</div>
+                        <div class="stat-label">Aujourd'hui</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.thisWeekCount}</div>
+                        <div class="stat-label">Cette semaine</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.favoritePhrase}</div>
+                        <div class="stat-label">Phrase préférée</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${stats.streak}</div>
+                        <div class="stat-label">Jours consécutifs</div>
+                    </div>
+                `;
+            }
+
+            calculateStats(sessions) {
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const thisWeek = new Date(today);
+                thisWeek.setDate(today.getDate() - today.getDay());
+
+                const totalSessions = sessions.length;
+                const totalCount = sessions.reduce((sum, s) => sum + (s.count || 0), 0);
+                const completedSessions = sessions.filter(s => s.completed).length;
+                const averagePerSession = totalSessions > 0 ? Math.round(totalCount / totalSessions) : 0;
+
+                const todayCount = sessions
+                    .filter(s => new Date(s.startTime) >= today)
+                    .reduce((sum, s) => sum + (s.count || 0), 0);
+
+                const thisWeekCount = sessions
+                    .filter(s => new Date(s.startTime) >= thisWeek)
+                    .reduce((sum, s) => sum + (s.count || 0), 0);
+
+                // Phrase préférée
+                const phraseCounts = {};
+                sessions.forEach(s => {
+                    phraseCounts[s.phrase] = (phraseCounts[s.phrase] || 0) + (s.count || 0);
+                });
+                const favoritePhrase = Object.keys(phraseCounts).reduce((a, b) => 
+                    phraseCounts[a] > phraseCounts[b] ? a : b, 'subhan allah'
+                ).replace('_', ' ');
+
+                // Calcul du streak (jours consécutifs)
+                const streak = this.calculateStreak(sessions);
+
+                return {
+                    totalSessions,
+                    totalCount,
+                    completedSessions,
+                    averagePerSession,
+                    todayCount,
+                    thisWeekCount,
+                    favoritePhrase: this.phrases[favoritePhrase] || favoritePhrase,
+                    streak
+                };
+            }
+
+            calculateStreak(sessions) {
+                if (sessions.length === 0) return 0;
+
+                const sessionDates = [...new Set(sessions.map(s => 
+                    new Date(s.startTime).toDateString()
+                ))].sort((a, b) => new Date(b) - new Date(a));
+
+                let streak = 0;
+                const today = new Date().toDateString();
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                const yesterdayStr = yesterday.toDateString();
+
+                // Vérifier si la première date est aujourd'hui ou hier
+                if (sessionDates[0] === today) {
+                    streak = 1;
+                    let i = 1;
+                    let expectedDate = yesterday;
+
+                    while (i < sessionDates.length && sessionDates[i] === expectedDate.toDateString()) {
+                        streak++;
+                        expectedDate.setDate(expectedDate.getDate() - 1);
+                        i++;
+                    }
+                } else if (sessionDates[0] === yesterdayStr) {
+                    streak = 1;
+                    let i = 1;
+                    let expectedDate = new Date(yesterday);
+                    expectedDate.setDate(expectedDate.getDate() - 1);
+
+                    while (i < sessionDates.length && sessionDates[i] === expectedDate.toDateString()) {
+                        streak++;
+                        expectedDate.setDate(expectedDate.getDate() - 1);
+                        i++;
+                    }
+                }
+
+                return streak;
+            }
+
+            // Historique
+            updateHistory() {
+                const sessions = this.getSessions().reverse(); // Plus récents en premier
+                
+                if (sessions.length === 0) {
+                    this.historyList.innerHTML = '<p style="color: #718096; text-align: center; padding: 40px;">Aucune session enregistrée</p>';
+                    return;
+                }
+
+                this.historyList.innerHTML = sessions.map(session => {
+                    const startTime = new Date(session.startTime);
+                    const duration = session.endTime ? 
+                        Math.round((new Date(session.endTime) - startTime) / 60000) : '?';
+                    
+                    return `
+                        <div class="history-item">
+                            <div>
+                                <div class="history-phrase">${this.phrases[session.phrase] || session.phrase}</div>
+                                <div class="history-date">
+                                    ${startTime.toLocaleDateString('fr-FR')} à ${startTime.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}
+                                    ${session.completed ? '✅' : '⏸️'}
+                                    ${duration !== '?' ? `(${duration} min)` : ''}
+                                </div>
+                            </div>
+                            <div class="history-count">
+                                ${session.count || 0}${session.target > 0 ? `/${session.target}` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            clearHistory() {
+                if (confirm('Êtes-vous sûr de vouloir effacer tout l\'historique ?')) {
+                    localStorage.removeItem('tasbeeh_sessions');
+                    this.updateHistory();
+                    this.updateStats();
+                }
+            }
+
+            exportHistory() {
+                const sessions = this.getSessions();
+                const data = {
+                    exportDate: new Date().toISOString(),
+                    sessions: sessions
+                };
+                
+                const blob = new Blob([JSON.stringify(data, null, 2)], 
+                    { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `tasbeeh_historique_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            // Paramètres
+            updateSettings() {
+                this.settings = {
+                    autoSave: this.autoSaveCheckbox.checked,
+                    soundFeedback: this.soundFeedbackCheckbox.checked,
+                    vibrationFeedback: this.vibrationFeedbackCheckbox.checked,
+                    sensitivity: this.sensitivitySelect.value
+                };
+                this.saveSettings();
+            }
+
+            loadSettings() {
+                try {
+                    const saved = localStorage.getItem('tasbeeh_settings');
+                    if (saved) {
+                        const settings = JSON.parse(saved);
+                        this.settings = { ...this.settings, ...settings };
+                    }
+                } catch (error) {
+                    console.error('Erreur chargement paramètres:', error);
+                }
+
+                // Appliquer aux éléments UI
+                this.autoSaveCheckbox.checked = this.settings.autoSave;
+                this.soundFeedbackCheckbox.checked = this.settings.soundFeedback;
+                this.vibrationFeedbackCheckbox.checked = this.settings.vibrationFeedback;
+                this.sensitivitySelect.value = this.settings.sensitivity;
+            }
+
+            saveSettings() {
+                localStorage.setItem('tasbeeh_settings', JSON.stringify(this.settings));
+            }
+
+            loadData() {
+                try {
+                    const savedPhrase = localStorage.getItem('tasbeeh_current_phrase');
+                    const savedTarget = localStorage.getItem('tasbeeh_current_target');
+                    
+                    if (savedPhrase && this.phrases[savedPhrase]) {
+                        this.currentPhrase = savedPhrase;
+                        this.phraseSelect.value = savedPhrase;
+                        this.arabicPhrase.textContent = this.phrases[savedPhrase];
+                    }
+                    
+                    if (savedTarget) {
+                        this.target = parseInt(savedTarget);
+                        this.targetSelect.value = savedTarget;
+                    }
+                } catch (error) {
+                    console.error('Erreur chargement données:', error);
+                }
+            }
+
+            resetAll() {
+                if (confirm('Êtes-vous sûr de vouloir tout réinitialiser ? Cela effacera toutes les données, statistiques et historique.')) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            }
+
+            exportAllData() {
+                const allData = {
+                    exportDate: new Date().toISOString(),
+                    version: '1.0',
+                    sessions: this.getSessions(),
+                    settings: this.settings,
+                    currentPhrase: this.currentPhrase,
+                    currentTarget: this.target
+                };
+                
+                const blob = new Blob([JSON.stringify(allData, null, 2)], 
+                    { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `tasbeeh_sauvegarde_complete_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // Initialiser l'application
+        window.addEventListener('DOMContentLoaded', () => {
+            new TasbeehApp();
+        });
+    </script>
+</body>
+</html>
